@@ -1,0 +1,9 @@
+[package]
+name = "risc-v-rv32i"
+version = "0.1.0"
+edition = "2024"
+
+
+[dependencies]
+log = "*"
+env_logger = "*"
