@@ -1,12 +1,14 @@
+use num_derive::FromPrimitive;
+use num_traits::FromPrimitive;
 use std::collections::HashMap;
 
 use crate::bit::BitField;
 
-type RegisterBit = BitField<32>;
+pub type RegisterBit = BitField<32>;
 
 #[allow(dead_code)]
 #[repr(u8)]
-#[derive(Clone, Debug, PartialEq, Hash, Eq)]
+#[derive(Clone, Debug, PartialEq, Hash, Eq, FromPrimitive)]
 pub enum GprIndex {
     /// x0: Hard-wired zero. Always returns 0 and writes are ignored.
     Zero = 0,
@@ -103,5 +105,49 @@ impl Registers {
 
     pub fn write_pc(&mut self, value: RegisterBit) {
         self.pc = value;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use num_traits::FromPrimitive; // Required for GprIndex::from_u8
+
+    #[test]
+    fn test_register_behavior() {
+        let mut regs = Registers::default();
+
+        // 1. Test Writing and Reading a standard register (x1 / Ra)
+        let test_val = RegisterBit::from_u64(0xDEADBEEF);
+        regs.write_gpr(GprIndex::Ra, test_val);
+
+        assert_eq!(regs.read_gpr(GprIndex::Ra).to_u64(), 0xDEADBEEF);
+
+        // 2. Test the x0 (Zero) Invariant
+        // Even if we try to write 0xFFFFFFFF to x0, it must remain 0.
+        let big_val = RegisterBit::from_u64(0xFFFFFFFF);
+        regs.write_gpr(GprIndex::Zero, big_val);
+
+        assert_eq!(
+            regs.read_gpr(GprIndex::Zero).to_u64(),
+            0,
+            "x0 must be hard-wired to zero"
+        );
+
+        // 3. Test Program Counter (PC)
+        let pc_val = RegisterBit::from_u64(0x1000);
+        regs.write_pc(pc_val);
+
+        assert_eq!(regs.read_pc().to_u64(), 0x1000);
+    }
+
+    #[test]
+    fn test_gpr_enum_mapping() {
+        // Test that our num_derive logic works with the indexes
+        let idx = 10u8; // A0
+        let gpr_enum = GprIndex::from_u8(idx).expect("Should be a valid register");
+
+        assert_eq!(gpr_enum, GprIndex::A0);
+        assert_eq!(gpr_enum as u8, 10);
     }
 }

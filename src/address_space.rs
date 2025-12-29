@@ -23,6 +23,12 @@ impl AddressSpace {
     pub fn write(&mut self, address: Address, byte: Byte) {
         self.memory.insert(address, byte);
     }
+
+    pub fn write_word(&mut self, addr: BitField<32>, word: BitField<32>) {
+        for i in 0..4 {
+            self.write(addr.add_u64(i as u64), word.slice(i * 8));
+        }
+    }
 }
 
 #[cfg(test)]

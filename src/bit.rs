@@ -6,7 +6,6 @@ pub enum Bit {
     Zero,
     One,
 }
-
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
 pub struct BitField<const N: usize>(pub [Bit; N]);
 
@@ -74,6 +73,36 @@ impl<const N: usize> BitField<N> {
             }
         }
         result
+    }
+
+    pub fn to_bits_mut(&mut self) -> &mut [Bit; N] {
+        &mut self.0
+    }
+
+    pub fn to_bits(&self) -> &[Bit; N] {
+        &self.0
+    }
+
+    pub fn add_bitfield(&self, other: Self) -> Self {
+        let mut result = [Bit::Zero; N];
+        let mut carry = Bit::Zero;
+        let a = self.to_bits();
+        let b = other.to_bits();
+
+        for i in 0..N {
+            // Extract booleans first to satisfy Rust parser
+            let bit_a = a[i] == Bit::One;
+            let bit_b = b[i] == Bit::One;
+            let bit_c = carry == Bit::One;
+
+            // Full Adder Logic
+            let sum = bit_a ^ bit_b ^ bit_c;
+            let c_out = (bit_a && bit_b) || (bit_c && (bit_a ^ bit_b));
+
+            result[i] = if sum { Bit::One } else { Bit::Zero };
+            carry = if c_out { Bit::One } else { Bit::Zero };
+        }
+        BitField(result)
     }
 }
 
